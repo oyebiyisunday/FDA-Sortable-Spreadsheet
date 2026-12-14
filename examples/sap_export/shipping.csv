@@ -1,0 +1,3 @@
+Batch,Item Description,Delivery Quantity,Sales Unit,Actual GI Date,Shipping Plant,Ship-To Party,TLC Source,TLC Source Reference,Reference Type,Delivery
+ESC-KIT-27105-A,"Caesar salad kit, 300 g",1200,cases,2027-04-16,ESC-ANY,DCB,,,Delivery / bill of lading,80012345 / 55120
+ESC-KIT-27105-A,"Caesar salad kit, 300 g",1200,cases,2027-04-17,ESC-ANY,DCC,,,Delivery / bill of lading,80012351 / 55134

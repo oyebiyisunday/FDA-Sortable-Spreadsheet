@@ -1,0 +1,4 @@
+event_id,role,tlc,product_description,quantity,unit,date,location_id,reference_doc_type,reference_doc_number
+PO-1000456,input,GPA-ROM-0412,"Romaine hearts, 3-pack",380,cases,2027-04-15,ESC-ANY,Production order,1000456
+PO-1000456,input,DRS-CAE-1180,"Caesar dressing, 40 g sachet",2400,cases,2027-04-15,ESC-ANY,Production order,1000456
+PO-1000456,output,ESC-KIT-27105-A,"Caesar salad kit, 300 g",2400,cases,2027-04-15,ESC-ANY,Production order,1000456

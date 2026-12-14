@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+output/
+# Never commit real company exports
+exports/
+*.local.csv

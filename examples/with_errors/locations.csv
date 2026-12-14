@@ -1,0 +1,6 @@
+location_id,business_name,phone,address,city,state,postal_code,country
+ESC-ANY,Example Salads Co. (fictional),555-0100,100 Example Way,Anytown,CA,90000,USA
+GPA-SHED,Grower-Packer A (fictional) - packing shed,555-0111,1 Field Road,Farmtown,CA,90001,USA
+DCB,Distribution Center B (fictional),555-0122,200 Depot Street,Hubville,NV,89000,USA
+DCC,Distribution Center C (fictional),,300 Freight Avenue,Portcity,OR,97000,USA
+DRS-SUP,Dressing Supplier D (fictional),555-0144,40 Sauce Lane,Mixton,CA,90002,USA

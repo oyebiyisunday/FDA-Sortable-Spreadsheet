@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "fda-sheet: FDA FSMA 204 sortable spreadsheet builder"
+version: 0.1.0
+date-released: 2026-12-13
+license: MIT
+authors:
+  - family-names: Oyebiyi
+    given-names: Sunday Michael
+repository-code: "https://github.com/oyebiyisunday/FDA-Sortable-Spreadsheet"
+keywords:
+  - FSMA 204
+  - food traceability
+  - traceability lot code
+  - ERP

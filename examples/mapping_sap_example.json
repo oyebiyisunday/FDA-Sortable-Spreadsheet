@@ -1,0 +1,51 @@
+{
+  "_comment": "Maps the tool's column names (left) to the headers in your ERP export (right). Example only: these headers are illustrative SAP-style labels, not a definitive SAP layout. Columns you leave out are expected under the tool's own names.",
+  "locations": {
+    "location_id": "Partner",
+    "business_name": "Name 1",
+    "phone": "Telephone",
+    "address": "Street",
+    "city": "City",
+    "state": "Region",
+    "postal_code": "Postal Code",
+    "country": "Country"
+  },
+  "receiving": {
+    "tlc": "Vendor Batch",
+    "product_description": "Material Description",
+    "quantity": "Qty in Unit of Entry",
+    "unit": "Unit of Entry",
+    "date": "Posting Date",
+    "location_id": "Plant",
+    "previous_source_location_id": "Ship-From Vendor",
+    "tlc_source_location_id": "TLC Source",
+    "tlc_source_reference": "TLC Source Reference",
+    "reference_doc_type": "Reference Type",
+    "reference_doc_number": "Reference"
+  },
+  "transformation": {
+    "event_id": "Order",
+    "role": "Direction",
+    "tlc": "Batch",
+    "product_description": "Material Description",
+    "quantity": "Quantity",
+    "unit": "Unit of Entry",
+    "date": "Posting Date",
+    "location_id": "Plant",
+    "reference_doc_type": "Reference Type",
+    "reference_doc_number": "Order Number"
+  },
+  "shipping": {
+    "tlc": "Batch",
+    "product_description": "Item Description",
+    "quantity": "Delivery Quantity",
+    "unit": "Sales Unit",
+    "date": "Actual GI Date",
+    "location_id": "Shipping Plant",
+    "recipient_location_id": "Ship-To Party",
+    "tlc_source_location_id": "TLC Source",
+    "tlc_source_reference": "TLC Source Reference",
+    "reference_doc_type": "Reference Type",
+    "reference_doc_number": "Delivery"
+  }
+}

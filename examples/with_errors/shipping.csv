@@ -1,0 +1,4 @@
+tlc,product_description,quantity,unit,date,location_id,recipient_location_id,tlc_source_location_id,tlc_source_reference,reference_doc_type,reference_doc_number
+ESC-KIT-27105-A,"Caesar salad kit, 300 g",1200,cases,2027-04-16,ESC-ANY,DCB,,,Delivery / bill of lading,80012345 / 55120
+ESC-KIT-27105-A,"Caesar salad kit, 300 g",1200,cases,2027-04-17,ESC-ANY,DCC,,,Delivery / bill of lading,80012351 / 55134
+GPA-ROM-0999,"Romaine hearts, 3-pack",20,cases,2027-04-18,ESC-ANY,DCB,GPA-SHED,,Delivery,80012360

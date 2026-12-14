@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fda-sheet"
+version = "0.1.0"
+description = "Build the FDA FSMA 204 electronic sortable spreadsheet from ERP exports, with lot linking and data-quality checks."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Sunday Michael Oyebiyi" }]
+keywords = ["FSMA 204", "food traceability", "FDA", "traceability lot code", "ERP", "SAP", "recall"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Intended Audience :: Manufacturing",
+  "Topic :: Office/Business",
+]
+
+[project.optional-dependencies]
+xlsx = ["openpyxl>=3.0"]
+
+[project.scripts]
+fda-sheet = "fda_sheet.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/oyebiyisunday/FDA-Sortable-Spreadsheet"
+
+[tool.setuptools]
+packages = ["fda_sheet"]
