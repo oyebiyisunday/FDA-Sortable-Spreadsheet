@@ -1,4 +1,4 @@
-# FDA-Sortable-Spreadsheet (`fda-sheet`)
+# FSMA204-Sortable-Spreadsheet (`fda-sheet`)
 
 A small, free, open-source tool that helps food companies prepare the **electronic sortable spreadsheet** that FDA can request under the Food Traceability Rule (FSMA Section 204; 21 CFR Part 1, Subpart S).
 
@@ -19,8 +19,8 @@ It runs entirely on your own computer. **No data is uploaded anywhere.**
 Requires Python 3.10 or later. Excel output also needs `openpyxl`.
 
 ```bash
-git clone https://github.com/oyebiyisunday/FDA-Sortable-Spreadsheet.git
-cd FDA-Sortable-Spreadsheet
+git clone https://github.com/oyebiyisunday/FSMA204-Sortable-Spreadsheet.git
+cd FSMA204-Sortable-Spreadsheet
 pip install ".[xlsx]"        # or: pip install .   (CSV output only)
 
 fda-sheet build -i examples/salad -o output

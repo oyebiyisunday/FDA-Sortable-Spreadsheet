@@ -9,6 +9,7 @@
 - **Speed:** the checks no longer slow down with the square of the data size, and the Excel output no longer slows with every row (a slowdown introduced in 0.2.0). A full build of 100,000 rows, Excel included, takes about 20 seconds instead of tens of minutes; a test guards this.
 - Mapping files: spaces around header names are ignored, as they already were in the export's own headers.
 - README: open the `.xlsx`, not the CSV, in Excel when values may begin with `=`.
+- The repository is renamed FSMA204-Sortable-Spreadsheet (was FDA-Sortable-Spreadsheet), so the name doesn't suggest an FDA product. The tool is still called `fda-sheet`.
 - Requires Python 3.10 or later (3.9 reached end of life in October 2025). The automated tests now run on Python 3.10 to 3.14.
 - 47 automated tests (39 before).
 

@@ -26,7 +26,7 @@ xlsx = ["openpyxl>=3.0"]
 fda-sheet = "fda_sheet.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/oyebiyisunday/FDA-Sortable-Spreadsheet"
+Homepage = "https://github.com/oyebiyisunday/FSMA204-Sortable-Spreadsheet"
 Method = "https://doi.org/10.5281/zenodo.25363946"
 
 [tool.setuptools]
