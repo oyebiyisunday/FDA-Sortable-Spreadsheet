@@ -13,6 +13,7 @@ JSON mapping file (see ``examples/mapping_sap_example.json``).
 from __future__ import annotations
 
 import csv
+import io
 import json
 import os
 from dataclasses import dataclass, field
@@ -104,6 +105,7 @@ class Dataset:
     locations: Dict[str, Location] = field(default_factory=dict)
     events: List[Event] = field(default_factory=list)
     load_problems: List[tuple] = field(default_factory=list)  # (where, message)
+    load_warnings: List[tuple] = field(default_factory=list)  # (where, message)
 
     def by_cte(self, cte: str) -> List[Event]:
         return [e for e in self.events if e.cte == cte]
@@ -150,10 +152,32 @@ def load_mapping(path: Optional[str]) -> Dict[str, Dict[str, str]]:
     return mapping
 
 
-def _read_rows(path: str, name: str, mapping: Dict[str, str]) -> List[Dict[str, str]]:
+def _read_text(path: str, warnings: Optional[List[tuple]] = None) -> str:
+    """Read a CSV file as UTF-8, or, failing that, as Windows-1252, the
+    encoding Excel on Windows commonly uses for "CSV (Comma delimited)"."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        pass
+    try:
+        text = data.decode("cp1252")
+    except UnicodeDecodeError:
+        raise InputError(f"{os.path.basename(path)} is not UTF-8 or Windows-1252 text. "
+                         "Save it as \"CSV UTF-8\" and try again.")
+    if warnings is not None:
+        warnings.append((os.path.basename(path),
+                         "File is not UTF-8; it was read as Windows-1252. Check that "
+                         "accented characters look right, or save it as \"CSV UTF-8\"."))
+    return text
+
+
+def _read_rows(path: str, name: str, mapping: Dict[str, str],
+               warnings: Optional[List[tuple]] = None) -> List[Dict[str, str]]:
     if not os.path.exists(path):
         raise InputError(f"Missing input file: {path}")
-    with open(path, newline="", encoding="utf-8-sig") as fh:
+    with io.StringIO(_read_text(path, warnings), newline="") as fh:
         reader = csv.DictReader(fh)
         headers = [h.strip() for h in (reader.fieldnames or [])]
         reader.fieldnames = headers
@@ -178,8 +202,10 @@ def load(input_dir: str, mapping_path: Optional[str] = None) -> Dataset:
     ds = Dataset()
     paths = {name: os.path.join(input_dir, fname) for name, fname in FILES.items()}
 
-    for i, r in enumerate(_read_rows(paths["locations"], "locations",
-                                     mapping.get("locations", {})), start=1):
+    def rows(name: str) -> List[Dict[str, str]]:
+        return _read_rows(paths[name], name, mapping.get(name, {}), ds.load_warnings)
+
+    for i, r in enumerate(rows("locations"), start=1):
         loc_id = r["location_id"]
         if not loc_id:
             ds.load_problems.append((f"locations.csv row {i}", "location_id is blank"))
@@ -201,15 +227,13 @@ def load(input_dir: str, mapping_path: Optional[str] = None) -> Dataset:
         ev.date = _parse_date(ev.date_raw)
         ds.events.append(ev)
 
-    for i, r in enumerate(_read_rows(paths["receiving"], "receiving",
-                                     mapping.get("receiving", {})), start=1):
+    for i, r in enumerate(rows("receiving"), start=1):
         add("Receiving", "receiving.csv", i, r,
             other_location_id=r["previous_source_location_id"],
             tlc_source_location_id=r.get("tlc_source_location_id", ""),
             tlc_source_reference=r.get("tlc_source_reference", ""))
 
-    for i, r in enumerate(_read_rows(paths["transformation"], "transformation",
-                                     mapping.get("transformation", {})), start=1):
+    for i, r in enumerate(rows("transformation"), start=1):
         role = r["role"].strip().lower()
         if role not in ("input", "output"):
             ds.load_problems.append((f"transformation.csv row {i}",
@@ -221,8 +245,7 @@ def load(input_dir: str, mapping_path: Optional[str] = None) -> Dataset:
         add(cte, "transformation.csv", i, r, event_id=r["event_id"],
             tlc_source_location_id=r["location_id"] if role == "output" else "")
 
-    for i, r in enumerate(_read_rows(paths["shipping"], "shipping",
-                                     mapping.get("shipping", {})), start=1):
+    for i, r in enumerate(rows("shipping"), start=1):
         add("Shipping", "shipping.csv", i, r,
             other_location_id=r["recipient_location_id"],
             tlc_source_location_id=r.get("tlc_source_location_id", ""),

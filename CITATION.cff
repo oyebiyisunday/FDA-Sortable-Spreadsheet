@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "fda-sheet: FDA FSMA 204 sortable spreadsheet builder"
-version: 0.2.0
+version: 0.2.1
 date-released: 2026-12-18
 license: MIT
 authors:

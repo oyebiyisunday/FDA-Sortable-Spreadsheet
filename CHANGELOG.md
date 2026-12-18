@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 — 2026-12-18
+
+- **`--with-downstream`:** with `--product`, the spreadsheet also includes the lots made from the matching lots, and where they were shipped. A search for romaine can now return the salad kits made with it, which an outbreak request would cover. Without the option, `--product` still matches descriptions only; the README example now uses it.
+- **Encoding:** a CSV that is not UTF-8, as Excel on Windows often saves it, is read as Windows-1252 with a warning, instead of stopping with a decoding error. A file that is neither gives a clear message.
+- **New check, Duplicate row (warning):** an identical row repeated, which would count its quantity twice. 14 checks in all.
+- README: how to record a lot received from a supplier the rule doesn't cover (21 CFR 1.1345(b)); `pip install ".[xlsx]"` quoted so it works in every shell.
+- 45 automated tests (39 before).
+
 ## 0.2.0 — 2026-12-18
 
 Brings the checks in line with the rule text.

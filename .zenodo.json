@@ -1,14 +1,14 @@
 {
   "upload_type": "software",
   "title": "fda-sheet: FDA FSMA 204 sortable spreadsheet builder",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "creators": [
     {
       "name": "Oyebiyi, Sunday Michael",
       "orcid": "0009-0000-1747-4710"
     }
   ],
-  "description": "<p>A free, open-source command-line tool that builds the electronic sortable spreadsheet FDA can request under the Food Traceability Rule (FSMA Section 204; 21 CFR Part 1, Subpart S) from the receiving, production and shipping exports of any ERP. It links lots forward and backward through transformation events, runs 13 data-quality checks, and writes the spreadsheet as CSV and Excel with a validation report. It runs locally; no data is uploaded. All example data are fictional.</p><p>Not legal advice, not endorsed by FDA, and not a compliance certification.</p>",
+  "description": "<p>A free, open-source command-line tool that builds the electronic sortable spreadsheet FDA can request under the Food Traceability Rule (FSMA Section 204; 21 CFR Part 1, Subpart S) from the receiving, production and shipping exports of any ERP. It links lots forward and backward through transformation events, runs 14 data-quality checks, and writes the spreadsheet as CSV and Excel with a validation report. It runs locally; no data is uploaded. All example data are fictional.</p><p>Not legal advice, not endorsed by FDA, and not a compliance certification.</p>",
   "license": "MIT",
   "access_right": "open",
   "keywords": [

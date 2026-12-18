@@ -8,6 +8,7 @@ from datetime import date, datetime
 from typing import Iterable, List, Optional, Set
 
 from .checks import Finding, resolve_tlc_source
+from .lots import Genealogy
 from .model import Dataset, Event
 
 COLUMNS = [
@@ -39,13 +40,17 @@ class Request:
     product: str = ""
     lots: Optional[Set[str]] = None
     notes: List[str] = field(default_factory=list)
+    # Lots made from the matching product's lots (see with_downstream). Their
+    # records are included even though their description does not match.
+    downstream: Set[str] = field(default_factory=set)
 
     def matches(self, ev: Event) -> bool:
         if self.date_from and (ev.date is None or ev.date < self.date_from):
             return False
         if self.date_to and (ev.date is None or ev.date > self.date_to):
             return False
-        if self.product and self.product.lower() not in ev.product_description.lower():
+        if self.product and self.product.lower() not in ev.product_description.lower() \
+                and ev.tlc not in self.downstream:
             return False
         if self.lots is not None and ev.tlc not in self.lots:
             return False
@@ -55,11 +60,27 @@ class Request:
         parts = []
         if self.product:
             parts.append(f"product contains '{self.product}'")
+            if self.downstream:
+                parts.append("plus lots made from it: "
+                             + ", ".join(sorted(self.downstream)))
         if self.date_from or self.date_to:
             parts.append(f"dates {self.date_from or 'any'} to {self.date_to or 'any'}")
         if self.lots is not None:
             parts.append(f"lots {', '.join(sorted(self.lots))}")
         return "; ".join(parts) or "all records"
+
+
+def downstream_lots(ds: Dataset, product: str) -> Set[str]:
+    """Lots made, directly or through several steps, from lots whose
+    description contains ``product``, excluding lots that match it themselves."""
+    text = product.lower()
+    matching = {e.tlc for e in ds.events
+                if e.tlc and text in e.product_description.lower()}
+    gen = Genealogy(ds)
+    made: Set[str] = set()
+    for tlc in matching:
+        made.update(lot for _, lot in gen.trace_forward(tlc))
+    return made - matching
 
 
 def _location_text(ds: Dataset, loc_id: str) -> str:

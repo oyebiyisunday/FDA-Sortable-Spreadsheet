@@ -11,7 +11,7 @@ from . import __version__
 from .checks import ERROR, WARNING, run_checks
 from .lots import Genealogy
 from .model import InputError, load
-from .output import Request, write_outputs
+from .output import Request, downstream_lots, write_outputs
 
 NOTICE = ("Not legal advice. Not endorsed by FDA. Output is only as complete as "
           "the records you supply.")
@@ -58,6 +58,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     b.add_argument("--to", dest="date_to", type=_date, help="last date, YYYY-MM-DD")
     b.add_argument("--product", default="",
                    help="only products whose description contains this text")
+    b.add_argument("--with-downstream", action="store_true",
+                   help="with --product, also include the lots made from the "
+                        "matching lots (for example kits made with the product) "
+                        "and where they were shipped")
     b.add_argument("--lot", action="append", default=[],
                    help="only this lot and every lot linked to it (repeatable)")
     b.add_argument("--no-xlsx", action="store_true", help="write CSV only")
@@ -119,8 +123,16 @@ def main(argv: Optional[List[str]] = None) -> int:
                 notes.append(f"Lot '{lot}' does not appear in the records.")
                 print(f"Note: {notes[-1]}")
             lots |= gen.related(lot)
+    downstream = set()
+    if args.with_downstream:
+        if args.product:
+            downstream = downstream_lots(ds, args.product)
+        else:
+            notes.append("--with-downstream has no effect without --product.")
+            print(f"Note: {notes[-1]}")
     request = Request(date_from=args.date_from, date_to=args.date_to,
-                      product=args.product, lots=lots, notes=notes)
+                      product=args.product, lots=lots, notes=notes,
+                      downstream=downstream)
     try:
         written = write_outputs(args.out, ds, findings, request, xlsx=not args.no_xlsx)
     except RuntimeError as exc:

@@ -21,7 +21,7 @@ Requires Python 3.9 or later. Excel output also needs `openpyxl`.
 ```bash
 git clone https://github.com/oyebiyisunday/FDA-Sortable-Spreadsheet.git
 cd FDA-Sortable-Spreadsheet
-pip install .[xlsx]          # or: pip install .   (CSV output only)
+pip install ".[xlsx]"        # or: pip install .   (CSV output only)
 
 fda-sheet build -i examples/salad -o output
 ```
@@ -39,8 +39,8 @@ You can also run it without installing: `python -m fda_sheet build -i examples/s
 ## Commands
 
 ```bash
-# Everything for one product over a date range (a typical FDA request)
-fda-sheet build -i exports/ -o output --product romaine --from 2027-04-10 --to 2027-04-20
+# One product, plus anything made from it, over a date range (a typical FDA request)
+fda-sheet build -i exports/ -o output --product romaine --with-downstream --from 2027-04-10 --to 2027-04-20
 
 # One lot and every lot linked to it, backward and forward
 fda-sheet build -i exports/ -o output --lot GPA-ROM-0412
@@ -59,6 +59,7 @@ fda-sheet trace -i exports/ --lot GPA-ROM-0412
 | `-o, --out` | Output folder (default `output`) |
 | `--from`, `--to` | Date range, `YYYY-MM-DD`, inclusive |
 | `--product` | Only products whose description contains this text (case-insensitive) |
+| `--with-downstream` | With `--product`, also include the lots made from those lots (for example a salad kit made with romaine) and where they were shipped. A food that contains a listed food can itself be covered, so use this for outbreak requests |
 | `--lot` | Only this lot and the lots linked to it; repeat for several lots |
 | `--no-xlsx` | CSV output only |
 | `--strict` | Exit with status 1 if any validation error is found (useful in scheduled jobs) |
@@ -66,7 +67,7 @@ fda-sheet trace -i exports/ --lot GPA-ROM-0412
 
 ## Input files
 
-Put four CSV files in one folder. Blank copies with the right headers are in [`templates/`](templates). Dates are `YYYY-MM-DD`. Quantities use a dot for decimals; commas are read as thousands separators, so `1,5` is read as 15. Each row describes **one lot**.
+Put four CSV files in one folder. Blank copies with the right headers are in [`templates/`](templates). Dates are `YYYY-MM-DD`. Quantities use a dot for decimals; commas are read as thousands separators, so `1,5` is read as 15. Save files as UTF-8 (in Excel, "CSV UTF-8"); a file in another encoding is read as Windows-1252, with a warning to check accented characters. Each row describes **one lot**.
 
 ### `locations.csv`: every place used in the other files
 | Column | Required | Notes |
@@ -133,6 +134,7 @@ You don't need to rename columns. Write a small JSON mapping file: the tool's co
 | Duplicate TLC | Error / Warning | A lot code assigned twice, or one you assigned that matches one you received |
 | Invalid quantity / date, missing unit or description | Error | Values that are blank or can't be read |
 | Missing reference document | Error | No reference document type or number, such as a bill of lading, order or delivery (21 CFR 1.1340(a)(8), 1.1345(a)(8), 1.1350(a)(2)(vi)) |
+| Duplicate row | Warning | The same row twice, often one export appended twice, which counts its quantity twice |
 | Orphan input lot | Warning | A lot used in production with no receiving record |
 | Quantity balance | Warning | More used and shipped than received and produced |
 | Unit of measure | Warning | One lot recorded in different units |
@@ -156,6 +158,7 @@ Validation: 3 error(s), 0 warning(s)
 
 - Covers **receiving, transformation and shipping**, the events most manufacturers and distributors perform. Harvesting, cooling, initial packing and first land-based receiving have additional data elements that aren't modelled yet.
 - You choose which records to export. The tool doesn't decide which foods are on the Food Traceability List.
+- If you receive a food from a supplier the rule doesn't cover, you assign the traceability lot code yourself (21 CFR 1.1345(b)). Record your own lot code in `tlc` and your own receiving location as `tlc_source_location_id`.
 - Lot linking follows **transformation events** in your data. Lots mixed in bulk storage, backflushed without batch numbers, or reworked must be recorded as transformations to be linked.
 - FDA publishes an optional template for the sortable spreadsheet. The column set here follows the rule's data elements and can be rearranged to match it.
 

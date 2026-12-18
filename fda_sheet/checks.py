@@ -63,6 +63,22 @@ def run_checks(ds: Dataset, quantity_tolerance: Decimal = Decimal("0")) -> List[
 
     for where, msg in ds.load_problems:
         add(ERROR, "Input format", where, "", msg)
+    for where, msg in ds.load_warnings:
+        add(WARNING, "Input format", where, "", msg)
+
+    # --- Exact duplicate rows (often the same export appended twice) --------
+    first_seen: Dict[tuple, Event] = {}
+    for ev in ds.events:
+        key = (ev.cte, ev.event_id, ev.tlc, ev.product_description, ev.quantity_raw,
+               ev.unit, ev.date_raw, ev.location_id, ev.other_location_id,
+               ev.tlc_source_location_id, ev.tlc_source_reference,
+               ev.reference_doc_type, ev.reference_doc_number)
+        if key in first_seen:
+            add(WARNING, "Duplicate row", ev.where(), ev.tlc,
+                f"Same as {first_seen[key].where()}; if it is a repeat, its "
+                "quantity is counted twice")
+        else:
+            first_seen[key] = ev
 
     # --- Row-level completeness -------------------------------------------
     for ev in ds.events:

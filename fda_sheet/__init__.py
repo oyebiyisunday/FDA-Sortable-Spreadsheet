@@ -1,3 +1,3 @@
 """fda-sheet: build the FDA FSMA 204 electronic sortable spreadsheet from ERP exports."""
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"

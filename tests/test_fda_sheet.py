@@ -11,7 +11,7 @@ from fda_sheet.checks import ERROR, WARNING, run_checks
 from fda_sheet.cli import main
 from fda_sheet.lots import Genealogy
 from fda_sheet.model import InputError, load
-from fda_sheet.output import COLUMNS, Request, build_rows
+from fda_sheet.output import COLUMNS, Request, build_rows, downstream_lots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXAMPLES = os.path.join(HERE, "..", "examples")
@@ -216,6 +216,33 @@ class CheckTests(CopyMixin, unittest.TestCase):
         f = checks_named(self.findings(), "Incomplete location description")
         self.assertEqual([x.message for x in f], ["Missing state"])
 
+    def test_exact_duplicate_row_is_warning(self):
+        with open(os.path.join(self.dir, "receiving.csv"), encoding="utf-8") as fh:
+            first_data_row = fh.read().splitlines()[1]
+        self.append("receiving.csv", first_data_row)
+        f = checks_named(self.findings(), "Duplicate row")
+        self.assertEqual([(x.tlc, x.severity) for x in f], [("GPA-ROM-0412", WARNING)])
+        self.assertIn("receiving.csv row 1", f[0].message)
+
+    def test_windows_1252_file_is_read_with_a_warning(self):
+        path = os.path.join(self.dir, "receiving.csv")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read().replace("Caesar dressing", "Caf\u00e9 dressing")
+        with open(path, "w", encoding="cp1252") as fh:
+            fh.write(text)
+        ds = load(self.dir)
+        self.assertTrue(any(e.product_description.startswith("Caf\u00e9 dressing")
+                            for e in ds.events))
+        f = [x for x in run_checks(ds) if x.check == "Input format"]
+        self.assertEqual([(x.severity, x.where) for x in f], [(WARNING, "receiving.csv")])
+
+    def test_unreadable_encoding_is_reported(self):
+        with open(os.path.join(self.dir, "receiving.csv"), "ab") as fh:
+            fh.write(b"\x81\x8d\n")
+        with self.assertRaises(InputError) as ctx:
+            load(self.dir)
+        self.assertIn("CSV UTF-8", str(ctx.exception))
+
     def test_foreign_location_needs_city_but_not_state_or_zip(self):
         self.edit("locations.csv", "Hubville,NV,89000,USA", "Hubville,,,Mexico")
         self.assertFalse(checks_named(self.findings(), "Incomplete location description"))
@@ -243,6 +270,19 @@ class OutputTests(unittest.TestCase):
                       date_to=date(2027, 4, 14))
         rows = build_rows(self.ds, req)
         self.assertEqual([(r[0], r[1]) for r in rows], [("Receiving", "GPA-ROM-0412")])
+
+    def test_product_filter_alone_matches_description_only(self):
+        rows = build_rows(self.ds, Request(product="romaine"))
+        self.assertEqual({r[1] for r in rows}, {"GPA-ROM-0412"})
+
+    def test_product_filter_with_downstream_includes_kits_and_shipments(self):
+        self.assertEqual(downstream_lots(self.ds, "romaine"), {"ESC-KIT-27105-A"})
+        req = Request(product="romaine", downstream=downstream_lots(self.ds, "romaine"))
+        rows = build_rows(self.ds, req)
+        self.assertEqual({r[1] for r in rows}, {"GPA-ROM-0412", "ESC-KIT-27105-A"})
+        self.assertEqual(sum(r[0] == "Shipping" for r in rows), 2)
+        # The dressing went into the same kit but is not romaine or made from it.
+        self.assertNotIn("DRS-CAE-1180", {r[1] for r in rows})
 
     def test_location_description_has_name_address_phone(self):
         row = build_rows(self.ds, Request(lots={"GPA-ROM-0412"}))[0]
@@ -335,6 +375,20 @@ class CliTests(unittest.TestCase):
             self.assertTrue(all(c.data_type == "s" for c in cells))
         finally:
             shutil.rmtree(work)
+
+    def test_build_with_downstream(self):
+        out_dir = tempfile.mkdtemp()
+        try:
+            code, out, _ = self.run_cli("build", "-i", SALAD, "-o", out_dir, "--no-xlsx",
+                                        "--product", "romaine", "--with-downstream")
+            self.assertEqual(code, 0)
+            self.assertIn("plus lots made from it: ESC-KIT-27105-A", out)
+            with open(os.path.join(out_dir, "fda_sortable_spreadsheet.csv"),
+                      encoding="utf-8-sig") as fh:
+                rows = list(csv.reader(fh))[1:]
+            self.assertEqual(len(rows), 5)
+        finally:
+            shutil.rmtree(out_dir)
 
     def test_trace_unknown_lot(self):
         self.assertEqual(self.run_cli("trace", "-i", SALAD, "--lot", "NOPE")[0], 1)
