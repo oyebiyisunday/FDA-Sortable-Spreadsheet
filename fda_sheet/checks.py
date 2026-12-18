@@ -28,6 +28,15 @@ class Finding:
     message: str
 
 
+_DOMESTIC = {"", "US", "USA", "U.S.", "U.S.A.", "UNITED STATES",
+             "UNITED STATES OF AMERICA"}
+
+
+def is_domestic(country: str) -> bool:
+    """True for a U.S. location, or one whose country is left blank."""
+    return (country or "").strip().upper() in _DOMESTIC
+
+
 def resolve_tlc_source(ev: Event, ds: Dataset) -> str:
     """The traceability lot code source for an event: as recorded on the row,
     or, for a shipped lot, carried forward from where the lot was received or
@@ -78,11 +87,18 @@ def run_checks(ds: Dataset, quantity_tolerance: Decimal = Decimal("0")) -> List[
             add(ERROR, "Missing TLC source", ev.where(), ev.tlc,
                 "No traceability lot code source or source reference, and none "
                 "could be carried forward from receiving or transformation")
-        if ev.cte in ("Receiving", "Shipping", "Transformation output") \
-                and not ev.reference_doc_number:
-            add(WARNING, "Missing reference document", ev.where(), ev.tlc,
-                "No reference document number (for example a bill of lading, "
-                "purchase order, delivery or production order)")
+        # Reference document type and number are required data elements for
+        # receiving, shipping and transformation (21 CFR 1.1345(a)(8),
+        # 1.1340(a)(8), 1.1350(a)(2)(vi)).
+        if ev.cte in ("Receiving", "Shipping", "Transformation output"):
+            missing_ref = [label for label, value in
+                           [("type", ev.reference_doc_type),
+                            ("number", ev.reference_doc_number)] if not value]
+            if missing_ref:
+                add(ERROR, "Missing reference document", ev.where(), ev.tlc,
+                    "No reference document " + " or ".join(missing_ref) +
+                    " (for example a bill of lading, purchase order, delivery or "
+                    "production order)")
         if ev.cte.startswith("Transformation") and not ev.event_id:
             add(ERROR, "Missing transformation event id", ev.where(), ev.tlc,
                 "event_id is blank, so this lot cannot be linked")
@@ -106,9 +122,14 @@ def run_checks(ds: Dataset, quantity_tolerance: Decimal = Decimal("0")) -> List[
             add(ERROR, "Unknown location", first_use, "",
                 f"Location '{loc_id}' is used but not listed in locations.csv")
             continue
-        missing = [label for label, value in [("business name", loc.business_name),
-                                               ("telephone", loc.phone),
-                                               ("address", loc.address)] if not value]
+        # 21 CFR 1.1310: business name, phone, physical address, and city, State
+        # and ZIP code for domestic locations; comparable information, including
+        # country, for foreign ones. A blank country is treated as domestic.
+        parts = [("business name", loc.business_name), ("telephone", loc.phone),
+                 ("address", loc.address), ("city", loc.city)]
+        if is_domestic(loc.country):
+            parts += [("state", loc.state), ("ZIP code", loc.postal_code)]
+        missing = [label for label, value in parts if not value]
         if missing:
             add(ERROR, "Incomplete location description", f"locations.csv '{loc_id}'", "",
                 "Missing " + ", ".join(missing))

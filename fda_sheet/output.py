@@ -123,6 +123,10 @@ def write_xlsx(path: str, rows: List[List[str]], findings: List[Finding],
             c.fill = PatternFill("solid", fgColor="DCE6F0")
         for r in body:
             ws.append(r)
+            # Text from the records that starts with "=" stays text, never a formula.
+            for c in ws[ws.max_row]:
+                if isinstance(c.value, str) and c.value.startswith("="):
+                    c.data_type = "s"
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = ws.dimensions
         for i, wdt in enumerate(widths, start=1):

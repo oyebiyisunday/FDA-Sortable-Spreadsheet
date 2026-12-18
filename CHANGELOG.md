@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 — 2026-12-18
+
+Brings the checks in line with the rule text.
+
+- **Location description:** a location must also have a city and, for a U.S. location (country blank, `US`, `USA` or `United States`), a State and ZIP code, as 21 CFR 1.1310 defines it. Missing parts are errors.
+- **Reference document:** a missing reference document type or number on a receiving, shipping or transformation-output row is now an **error**, not a warning, because the rule requires both (21 CFR 1.1340(a)(8), 1.1345(a)(8), 1.1350(a)(2)(vi)). The type is now checked as well as the number.
+- **Excel output:** text from the records that starts with `=` is stored as text, never as a formula.
+- **`build --lot`:** a lot that does not appear in the records is now reported, on screen and on the About sheet, instead of producing an empty spreadsheet without comment.
+- README: input columns marked required where the rule requires them; a note that quantities use a dot for decimals; cites the published method guide (DOI 10.5281/zenodo.25363946).
+- Added `.zenodo.json` and the author's ORCID iD for archiving on Zenodo.
+- 39 automated tests (33 before).
+
 ## 0.1.0 — 2026-12-13
 
 First release.

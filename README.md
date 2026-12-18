@@ -66,7 +66,7 @@ fda-sheet trace -i exports/ --lot GPA-ROM-0412
 
 ## Input files
 
-Put four CSV files in one folder. Blank copies with the right headers are in [`templates/`](templates). Dates are `YYYY-MM-DD`. Each row describes **one lot**.
+Put four CSV files in one folder. Blank copies with the right headers are in [`templates/`](templates). Dates are `YYYY-MM-DD`. Quantities use a dot for decimals; commas are read as thousands separators, so `1,5` is read as 15. Each row describes **one lot**.
 
 ### `locations.csv`: every place used in the other files
 | Column | Required | Notes |
@@ -75,7 +75,9 @@ Put four CSV files in one folder. Blank copies with the right headers are in [`t
 | `business_name` | yes | |
 | `phone` | yes | |
 | `address` | yes | Street address |
-| `city`, `state`, `postal_code`, `country` | no | |
+| `city` | yes | |
+| `state`, `postal_code` | yes, for U.S. locations | |
+| `country` | for locations outside the U.S. | Blank, `US`, `USA` or `United States` means a U.S. location; elsewhere `state` and `postal_code` may be blank |
 
 ### `receiving.csv`
 | Column | Required | Notes |
@@ -85,7 +87,7 @@ Put four CSV files in one folder. Blank copies with the right headers are in [`t
 | `location_id` | yes | Where you received it |
 | `previous_source_location_id` | yes | Who shipped it to you |
 | `tlc_source_location_id` or `tlc_source_reference` | one of them | Where the lot code was assigned, or a reference to it |
-| `reference_doc_type`, `reference_doc_number` | recommended | For example "Bill of lading", "77810" |
+| `reference_doc_type`, `reference_doc_number` | yes | For example "Bill of lading", "77810" |
 
 ### `transformation.csv`: one row per input lot used and per output lot produced
 | Column | Required | Notes |
@@ -94,7 +96,7 @@ Put four CSV files in one folder. Blank copies with the right headers are in [`t
 | `role` | yes | `input` or `output` |
 | `tlc` | yes | Input lot used, or the new lot code you assigned |
 | `product_description`, `quantity`, `unit`, `date`, `location_id` | yes | For outputs, `location_id` is the lot-code source |
-| `reference_doc_type`, `reference_doc_number` | recommended | |
+| `reference_doc_type`, `reference_doc_number` | yes, on output rows | For example "Production order", "1000456" |
 
 ### `shipping.csv`
 | Column | Required | Notes |
@@ -103,7 +105,7 @@ Put four CSV files in one folder. Blank copies with the right headers are in [`t
 | `location_id` | yes | Where it was shipped from |
 | `recipient_location_id` | yes | Who it was shipped to |
 | `tlc_source_location_id` or `tlc_source_reference` | no | If blank, carried forward from the receiving or transformation record |
-| `reference_doc_type`, `reference_doc_number` | recommended | |
+| `reference_doc_type`, `reference_doc_number` | yes | For example "Delivery", "80012345" |
 
 ## Using your ERP's own column names
 
@@ -125,16 +127,16 @@ You don't need to rename columns. Write a small JSON mapping file: the tool's co
 | Missing TLC | Error | A record without a traceability lot code |
 | Missing TLC source | Error | A received or shipped lot with no lot-code source or reference, even after carrying it forward |
 | Missing location / Unknown location | Error | A blank location, or one not listed in `locations.csv` |
-| Incomplete location description | Error | A location without business name, telephone or address |
+| Incomplete location description | Error | A location without business name, telephone, address or city, or a U.S. location without State or ZIP code (21 CFR 1.1310) |
 | Orphan shipped lot | Error | A shipped lot that was never received or produced |
 | Incomplete transformation | Error | A transformation with no inputs or no outputs |
 | Duplicate TLC | Error / Warning | A lot code assigned twice, or one you assigned that matches one you received |
 | Invalid quantity / date, missing unit or description | Error | Values that are blank or can't be read |
+| Missing reference document | Error | No reference document type or number, such as a bill of lading, order or delivery (21 CFR 1.1340(a)(8), 1.1345(a)(8), 1.1350(a)(2)(vi)) |
 | Orphan input lot | Warning | A lot used in production with no receiving record |
 | Quantity balance | Warning | More used and shipped than received and produced |
 | Unit of measure | Warning | One lot recorded in different units |
 | Date order | Warning | A lot used or shipped before it was received or produced |
-| Missing reference document | Warning | No bill of lading, order or delivery number |
 
 Fix problems **at the source** (in the ERP) rather than in the exported files, so the next export is right too.
 
@@ -159,7 +161,11 @@ Validation: 3 error(s), 0 warning(s)
 
 ## Method
 
-The approach (mapping each required element to ERP fields, closing the common gaps, validating, and producing the spreadsheet) is described in the companion paper, *Producing FSMA 204 Traceability Records from Existing ERP/SAP Data: A Field-Mapping Method for Food Manufacturers*, by Sunday Michael Oyebiyi (forthcoming).
+The approach (mapping each required element to ERP fields, closing the common gaps, validating, and producing the spreadsheet) is described in the companion guide: Oyebiyi, S. M. (2026). *Mapping ERP Data to FSMA 204 Traceability Events: A Vendor-Neutral Method with Illustrative SAP Field Mappings* (Version 1.1). Zenodo. https://doi.org/10.5281/zenodo.25363946
+
+## How to cite
+
+See [`CITATION.cff`](CITATION.cff).
 
 ## Development
 

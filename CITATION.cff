@@ -1,15 +1,25 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "fda-sheet: FDA FSMA 204 sortable spreadsheet builder"
-version: 0.1.0
-date-released: 2026-12-13
+version: 0.2.0
+date-released: 2026-12-18
 license: MIT
 authors:
   - family-names: Oyebiyi
     given-names: Sunday Michael
+    orcid: "https://orcid.org/0009-0000-1747-4710"
 repository-code: "https://github.com/oyebiyisunday/FDA-Sortable-Spreadsheet"
 keywords:
   - FSMA 204
   - food traceability
   - traceability lot code
   - ERP
+abstract: "A free, open-source command-line tool that builds the electronic sortable spreadsheet FDA can request under the Food Traceability Rule (FSMA Section 204) from receiving, production and shipping exports of any ERP, with lot linking and data-quality checks. Not legal advice, not endorsed by FDA, and not a compliance certification."
+references:
+  - type: report
+    title: "Mapping ERP Data to FSMA 204 Traceability Events: A Vendor-Neutral Method with Illustrative SAP Field Mappings"
+    authors:
+      - family-names: Oyebiyi
+        given-names: Sunday Michael
+    doi: "10.5281/zenodo.25363946"
+    version: "1.1"

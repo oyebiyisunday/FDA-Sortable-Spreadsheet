@@ -109,13 +109,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1 if any(f.severity == ERROR for f in findings) else 0
 
     lots = None
+    notes = []
     if args.lot:
         gen = Genealogy(ds)
+        known = {e.tlc for e in ds.events}
         lots = set()
         for lot in args.lot:
+            if lot not in known:
+                notes.append(f"Lot '{lot}' does not appear in the records.")
+                print(f"Note: {notes[-1]}")
             lots |= gen.related(lot)
     request = Request(date_from=args.date_from, date_to=args.date_to,
-                      product=args.product, lots=lots)
+                      product=args.product, lots=lots, notes=notes)
     try:
         written = write_outputs(args.out, ds, findings, request, xlsx=not args.no_xlsx)
     except RuntimeError as exc:

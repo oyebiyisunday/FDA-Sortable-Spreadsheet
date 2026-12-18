@@ -190,10 +190,38 @@ class CheckTests(CopyMixin, unittest.TestCase):
         self.assertIn("Input format", names)
         self.assertIn("Incomplete transformation", names)
 
-    def test_missing_reference_document_is_warning(self):
+    def test_missing_reference_document_is_error(self):
         self.edit("receiving.csv", "Bill of lading,77810", ",")
         f = checks_named(self.findings(), "Missing reference document")
-        self.assertEqual([x.severity for x in f], [WARNING])
+        self.assertEqual([x.severity for x in f], [ERROR])
+        self.assertIn("type or number", f[0].message)
+
+    def test_missing_reference_document_type(self):
+        self.edit("receiving.csv", "Bill of lading,77810", ",77810")
+        f = checks_named(self.findings(), "Missing reference document")
+        self.assertEqual([(x.tlc, x.severity) for x in f], [("GPA-ROM-0412", ERROR)])
+        self.assertIn("type", f[0].message)
+        self.assertNotIn("number", f[0].message.split("(")[0])
+
+    def test_domestic_location_needs_city_state_zip(self):
+        self.edit("locations.csv", "Hubville,NV,89000,USA", ",NV,,USA")
+        f = checks_named(self.findings(), "Incomplete location description")
+        self.assertEqual(len(f), 1)
+        self.assertIn("city", f[0].message)
+        self.assertIn("ZIP code", f[0].message)
+        self.assertNotIn("state", f[0].message)
+
+    def test_blank_country_is_treated_as_domestic(self):
+        self.edit("locations.csv", "Hubville,NV,89000,USA", "Hubville,,89000,")
+        f = checks_named(self.findings(), "Incomplete location description")
+        self.assertEqual([x.message for x in f], ["Missing state"])
+
+    def test_foreign_location_needs_city_but_not_state_or_zip(self):
+        self.edit("locations.csv", "Hubville,NV,89000,USA", "Hubville,,,Mexico")
+        self.assertFalse(checks_named(self.findings(), "Incomplete location description"))
+        self.edit("locations.csv", "Hubville,,,Mexico", ",,,Mexico")
+        f = checks_named(self.findings(), "Incomplete location description")
+        self.assertEqual([x.message for x in f], ["Missing city"])
 
 
 class OutputTests(unittest.TestCase):
@@ -273,6 +301,40 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("-> ESC-KIT-27105-A", out)
         self.assertIn("Distribution Center C", out)
+
+    def test_build_notes_unknown_lot(self):
+        out_dir = tempfile.mkdtemp()
+        try:
+            code, out, _ = self.run_cli("build", "-i", SALAD, "-o", out_dir,
+                                        "--no-xlsx", "--lot", "NOPE")
+            self.assertEqual(code, 0)
+            self.assertIn("Lot 'NOPE' does not appear in the records", out)
+        finally:
+            shutil.rmtree(out_dir)
+
+    def test_xlsx_keeps_formula_like_text_as_text(self):
+        try:
+            import openpyxl
+        except ImportError:
+            self.skipTest("openpyxl not installed")
+        work = tempfile.mkdtemp()
+        try:
+            for name in os.listdir(SALAD):
+                shutil.copy(os.path.join(SALAD, name), work)
+            path = os.path.join(work, "receiving.csv")
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text.replace('"Romaine hearts, 3-pack"', '"=1+1 romaine"'))
+            out_dir = os.path.join(work, "out")
+            self.assertEqual(self.run_cli("build", "-i", work, "-o", out_dir)[0], 0)
+            ws = openpyxl.load_workbook(
+                os.path.join(out_dir, "fda_sortable_spreadsheet.xlsx"))["Records"]
+            cells = [c for c in ws["C"] if c.value == "=1+1 romaine"]
+            self.assertTrue(cells)
+            self.assertTrue(all(c.data_type == "s" for c in cells))
+        finally:
+            shutil.rmtree(work)
 
     def test_trace_unknown_lot(self):
         self.assertEqual(self.run_cli("trace", "-i", SALAD, "--lot", "NOPE")[0], 1)
