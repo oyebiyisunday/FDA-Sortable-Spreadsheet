@@ -1,5 +1,7 @@
 # FSMA204-Sortable-Spreadsheet (`fda-sheet`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25366591.svg)](https://doi.org/10.5281/zenodo.25366591)
+
 A small, free, open-source tool that helps food companies prepare the **electronic sortable spreadsheet** that FDA can request under the Food Traceability Rule (FSMA Section 204; 21 CFR Part 1, Subpart S).
 
 You export your receiving, production and shipping records from **any ERP** as CSV files. The tool:
@@ -170,7 +172,9 @@ The approach (mapping each required element to ERP fields, closing the common ga
 
 ## How to cite
 
-See [`CITATION.cff`](CITATION.cff).
+Oyebiyi, S. M. (2026). *fda-sheet: FDA FSMA 204 sortable spreadsheet builder* (Version 0.2.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25366591
+
+Version 0.2.1 is archived on Zenodo under DOI [10.5281/zenodo.25366591](https://doi.org/10.5281/zenodo.25366591). To cite all versions, use [10.5281/zenodo.25366590](https://doi.org/10.5281/zenodo.25366590), which always resolves to the latest. See also [`CITATION.cff`](CITATION.cff).
 
 ## Development
 
