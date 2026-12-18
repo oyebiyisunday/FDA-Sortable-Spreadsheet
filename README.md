@@ -16,7 +16,7 @@ It runs entirely on your own computer. **No data is uploaded anywhere.**
 
 ## Quick start
 
-Requires Python 3.9 or later. Excel output also needs `openpyxl`.
+Requires Python 3.10 or later. Excel output also needs `openpyxl`.
 
 ```bash
 git clone https://github.com/oyebiyisunday/FDA-Sortable-Spreadsheet.git
