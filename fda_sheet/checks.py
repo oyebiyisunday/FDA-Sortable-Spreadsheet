@@ -44,9 +44,7 @@ def resolve_tlc_source(ev: Event, ds: Dataset) -> str:
     if ev.tlc_source_location_id or ev.tlc_source_reference:
         return ev.tlc_source_location_id or ev.tlc_source_reference
     if ev.cte == "Shipping":
-        for other in ds.events:
-            if other.tlc != ev.tlc:
-                continue
+        for other in ds.events_for(ev.tlc):
             if other.cte == "Transformation output" and other.location_id:
                 return other.location_id
             if other.cte == "Receiving" and (other.tlc_source_location_id
@@ -201,7 +199,7 @@ def run_checks(ds: Dataset, quantity_tolerance: Decimal = Decimal("0")) -> List[
                 "quantities cannot be balanced")
 
     def total(cte: str, tlc: str) -> Optional[Decimal]:
-        qs = [e.quantity for e in ds.by_cte(cte) if e.tlc == tlc]
+        qs = [e.quantity for e in ds.events_for(tlc, cte)]
         if any(q is None for q in qs):
             return None
         return sum(qs, Decimal("0"))
@@ -230,11 +228,11 @@ def run_checks(ds: Dataset, quantity_tolerance: Decimal = Decimal("0")) -> List[
                 f"{'received' if start.cte == 'Receiving' else 'produced'} "
                 f"on {start.date} ({start.where()})")
     for out_tlc, ins in gen.backward.items():
-        out_dates = [e.date for e in ds.by_cte("Transformation output")
-                     if e.tlc == out_tlc and e.date]
+        out_dates = [e.date for e in ds.events_for(out_tlc, "Transformation output")
+                     if e.date]
         for in_tlc in ins:
-            in_dates = [e.date for e in ds.by_cte("Transformation input")
-                        if e.tlc == in_tlc and e.date]
+            in_dates = [e.date for e in ds.events_for(in_tlc, "Transformation input")
+                        if e.date]
             if out_dates and in_dates and min(out_dates) < min(in_dates):
                 add(WARNING, "Date order", "transformation.csv", out_tlc,
                     f"Output lot dated before its input lot {in_tlc} was used")

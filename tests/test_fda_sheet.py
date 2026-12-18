@@ -11,7 +11,7 @@ from fda_sheet.checks import ERROR, WARNING, run_checks
 from fda_sheet.cli import main
 from fda_sheet.lots import Genealogy
 from fda_sheet.model import InputError, load
-from fda_sheet.output import COLUMNS, Request, build_rows, downstream_lots
+from fda_sheet.output import COLUMNS, Request, build_rows, downstream_lots, write_outputs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXAMPLES = os.path.join(HERE, "..", "examples")
@@ -62,6 +62,21 @@ class LoadTests(unittest.TestCase):
         a = build_rows(load(SALAD), Request())
         b = build_rows(load(SAP, SAP_MAP), Request())
         self.assertEqual(a, b)
+
+    def test_mapping_ignores_spaces_around_headers(self):
+        import json
+        with open(SAP_MAP, encoding="utf-8") as fh:
+            mapping = json.load(fh)
+        mapping["receiving"]["tlc"] = " Vendor Batch "
+        d = tempfile.mkdtemp()
+        try:
+            path = os.path.join(d, "map.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(mapping, fh)
+            self.assertEqual(build_rows(load(SAP, path), Request()),
+                             build_rows(load(SALAD), Request()))
+        finally:
+            shutil.rmtree(d)
 
     def test_missing_required_column_is_reported(self):
         with self.assertRaises(InputError) as ctx:
@@ -249,6 +264,55 @@ class CheckTests(CopyMixin, unittest.TestCase):
         self.edit("locations.csv", "Hubville,,,Mexico", ",,,Mexico")
         f = checks_named(self.findings(), "Incomplete location description")
         self.assertEqual([x.message for x in f], ["Missing city"])
+
+
+class ScaleTests(unittest.TestCase):
+    def test_large_export_checks_quickly(self):
+        # 5,000 lots received, transformed and shipped: 20,000 rows. In 0.2.0
+        # the checks took about 45 seconds and the Excel output slowed with
+        # every row; the whole build, Excel included, now takes a few seconds.
+        import time
+        d = tempfile.mkdtemp()
+        try:
+            n = 5000
+            def write(name, header, rows):
+                with open(os.path.join(d, name), "w", newline="", encoding="utf-8") as fh:
+                    w = csv.writer(fh)
+                    w.writerow(header.split(","))
+                    w.writerows(rows)
+            write("locations.csv", "location_id,business_name,phone,address,city,state,postal_code,country",
+                  [[x, x, "555-0100", "1 Way", "Town", "CA", "90000", "USA"] for x in ("P", "S", "D")])
+            write("receiving.csv", "tlc,product_description,quantity,unit,date,location_id,"
+                  "previous_source_location_id,tlc_source_location_id,tlc_source_reference,"
+                  "reference_doc_type,reference_doc_number",
+                  [[f"R{i}", "Romaine", 100, "cases", "2027-04-01", "P", "S", "S", "", "BOL", i]
+                   for i in range(n)])
+            write("transformation.csv", "event_id,role,tlc,product_description,quantity,unit,"
+                  "date,location_id,reference_doc_type,reference_doc_number",
+                  [row for i in range(n) for row in
+                   ([f"E{i}", "input", f"R{i}", "Romaine", 100, "cases", "2027-04-02", "P", "PO", i],
+                    [f"E{i}", "output", f"K{i}", "Kit", 100, "cases", "2027-04-02", "P", "PO", i])])
+            write("shipping.csv", "tlc,product_description,quantity,unit,date,location_id,"
+                  "recipient_location_id,tlc_source_location_id,tlc_source_reference,"
+                  "reference_doc_type,reference_doc_number",
+                  [[f"K{i}", "Kit", 100, "cases", "2027-04-03", "P", "D", "", "", "Delivery", i]
+                   for i in range(n)])
+            start = time.time()
+            ds = load(d)
+            findings = run_checks(ds)
+            rows = build_rows(ds, Request())
+            try:
+                import openpyxl  # noqa: F401
+                xlsx = True
+            except ImportError:
+                xlsx = False
+            write_outputs(os.path.join(d, "out"), ds, findings, Request(), xlsx=xlsx)
+            elapsed = time.time() - start
+            self.assertEqual(findings, [])
+            self.assertEqual(len(rows), 4 * n)
+            self.assertLess(elapsed, 30)
+        finally:
+            shutil.rmtree(d)
 
 
 class OutputTests(unittest.TestCase):

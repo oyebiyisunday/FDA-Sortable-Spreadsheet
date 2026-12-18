@@ -107,8 +107,21 @@ class Dataset:
     load_problems: List[tuple] = field(default_factory=list)  # (where, message)
     load_warnings: List[tuple] = field(default_factory=list)  # (where, message)
 
+    _index: Optional[tuple] = field(default=None, repr=False, compare=False)
+
     def by_cte(self, cte: str) -> List[Event]:
         return [e for e in self.events if e.cte == cte]
+
+    def events_for(self, tlc: str, cte: Optional[str] = None) -> List[Event]:
+        """Events for one lot, in file order, optionally of one event type.
+        Uses an index built once, so checks stay fast on large exports."""
+        if self._index is None or self._index[0] != len(self.events):
+            by_tlc: Dict[str, List[Event]] = {}
+            for e in self.events:
+                by_tlc.setdefault(e.tlc, []).append(e)
+            self._index = (len(self.events), by_tlc)
+        found = self._index[1].get(tlc, [])
+        return found if cte is None else [e for e in found if e.cte == cte]
 
 
 def _parse_decimal(text: str) -> Optional[Decimal]:
@@ -148,7 +161,9 @@ def load_mapping(path: Optional[str]) -> Dict[str, Dict[str, str]]:
         if name not in SCHEMA:
             raise InputError(f"Mapping file names an unknown input '{name}'. "
                              f"Expected one of: {', '.join(SCHEMA)}")
-        mapping[name] = {k: v for k, v in cols.items() if not k.startswith("_")}
+        # Headers are compared without surrounding spaces, as the export's are.
+        mapping[name] = {k.strip(): str(v).strip() for k, v in cols.items()
+                         if not k.startswith("_")}
     return mapping
 
 

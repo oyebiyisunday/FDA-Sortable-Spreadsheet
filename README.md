@@ -36,6 +36,8 @@ You can also run it without installing: `python -m fda_sheet build -i examples/s
 | `fda_sortable_spreadsheet.xlsx` | The same, as an Excel workbook with filters on, plus **Validation** and **About** sheets |
 | `validation_report.csv` | Every problem found, with severity, the check, the file and row, and the lot |
 
+The CSV holds your records exactly as exported. If a value begins with `=`, Excel may treat it as a formula when you open the CSV directly; the `.xlsx` file always stores such values as text, so open that one in Excel.
+
 ## Commands
 
 ```bash

@@ -142,12 +142,12 @@ def write_xlsx(path: str, rows: List[List[str]], findings: List[Finding],
         for c in ws[1]:
             c.font = Font(bold=True)
             c.fill = PatternFill("solid", fgColor="DCE6F0")
-        for r in body:
+        for row_number, r in enumerate(body, start=2):
             ws.append(r)
             # Text from the records that starts with "=" stays text, never a formula.
-            for c in ws[ws.max_row]:
-                if isinstance(c.value, str) and c.value.startswith("="):
-                    c.data_type = "s"
+            for col_number, value in enumerate(r, start=1):
+                if isinstance(value, str) and value.startswith("="):
+                    ws.cell(row=row_number, column=col_number).data_type = "s"
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = ws.dimensions
         for i, wdt in enumerate(widths, start=1):
